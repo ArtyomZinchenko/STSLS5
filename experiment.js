@@ -5,10 +5,13 @@
  *
  * URL parameters (index.html?id=<SONA code>&...):
  *   id=abc123     SONA survey code (used for the credit link and the file name)
- *   subj=7        trial list 1-52 (tests; also used as participant number). Without it: DataPipe's
- *                 condition assignment, participant = condition + 1 (unique; set 100 conditions in
- *                 DataPipe), trial list = condition mod 52 + 1 (lists repeat after 52; complete groups
- *                 of four whenever N is a multiple of 4). If DataPipe fails: random list, no participant number.
+ *   subj=7        trial list 1-52 (tests; also used as participant number). Without it: the
+ *                 assignment service (Apps Script, ../assign_apps_script.gs, URL in index.html) gives
+ *                 the lowest participant number not completed and not held by a session started in
+ *                 the last 2 h; list = (participant - 1) mod 52 + 1. Completed participants are thus
+ *                 numbered 1, 2, 3, ... without gaps. The number is confirmed only after the full file
+ *                 is saved. Without a service URL: DataPipe's condition counter (leaves gaps).
+ *                 If both fail: random list, no participant number (P xxx).
  *   list=17&p=101 refill: trial list 17, participant number 101, a real run (uploads, not a test),
  *                 no DataPipe condition request. check_lists.py prints these links.
  *   lang=de|en    language; without it the participant chooses on the first page
@@ -22,8 +25,8 @@
  * the layout is then shown at the lab's physical size (Geom.refCmPerPx) and shrunk if it does not
  * fit the window (scale saved with every trial). Participants are asked to sit about 70 cm away
  * (instruction only, not measured). An implausible card result falls back to MATLAB px (scale 1). Before every trial: back to fullscreen if it was left.
- * Data: DataPipe (-> OSF / Google Drive) as JSON, a part file at every break and the full file at
- * the end: Img5_S007_<id>_<date>_full.json. Test runs get the prefix TEST_. Without a DataPipe
+ * Data: DataPipe (-> Google Drive) as JSON, only the full file at the end (no part files):
+ * Img5_P007_L007_<SONA id>_<date>_full.json. Test runs get the prefix TEST_. Without a DataPipe
  * id, or if the upload fails, the participant downloads the file (and e-mails it).
  * web_to_txt.py converts the JSON into the MATLAB-format text files for the R scripts.
  */
@@ -36,6 +39,7 @@ const AUTO = P.get("auto") === "1";
 
 const ONLINE = {
   datapipeId: "mOWOBOuU1R7T",       // DataPipe experiment -> OSF / Google Drive
+  assignUrl: window.STUDY_ASSIGN_URL || "",   // Apps Script web app (../assign_apps_script.gs): gap-free numbers
   nLists: 52,                       // trial lists trials/S001-S052.json (= DataPipe conditions; groups of 4)
   sonaCompletionUrl: "https://lmu-psy.sona-systems.com/webstudy_credit.aspx?experiment_id=838&credit_token=02f2be07a8234b70b3ffd07175f72a6d&survey_code=",            // SONA "client-side completion URL", ending in survey_code=
   contact: window.STUDY_CONTACT || "",
@@ -141,8 +145,8 @@ let TXT = TXTS.de;
 
 let design = null, IMAGES = {}, SCALE = 1, WANTED = 1, PX_PER_CM = null;
 let SUBJ = null, SUBJ_SOURCE = "";   // SUBJ = trial list 1-52 (design.py subject number)
-let PART = null;                     // participant number: DataPipe condition + 1 (unique up to the number
-                                     // of DataPipe conditions); lists repeat after 52, participants do not
+let PART = null;                     // participant number 1, 2, 3, ... (assignment service); lists repeat after 52
+let TOKEN = "";                      // assignment session, confirmed after the full file is saved
 
 async function assignSubject() {
   if (DEMO) { SUBJ = 1 + Math.floor(Math.random() * ONLINE.nLists); SUBJ_SOURCE = "demo"; return; }
@@ -152,7 +156,21 @@ async function assignSubject() {
   // prints these links). No DataPipe condition request, so the counter and its order stay intact.
   const L = parseInt(P.get("list") || "", 10), p = parseInt(P.get("p") || "", 10);
   if (L >= 1 && L <= ONLINE.nLists) { SUBJ = L; PART = p > 0 ? p : 1000 + L; SUBJ_SOURCE = "refill"; return; }
-  if (UPLOAD) {
+  if (UPLOAD && ONLINE.assignUrl) {
+    // Gap-free assignment: lowest participant number not completed and not held by a session that
+    // started within the last 2 h (a dropout's number goes to the next person after that).
+    for (let attempt = 1; attempt <= 3 && !PART; attempt++) {
+      try {
+        const r = await fetch(`${ONLINE.assignUrl}?action=start&sona=${encodeURIComponent(SONA_ID)}`);
+        const j = await r.json();
+        if (j.participant > 0 && j.list >= 1 && j.list <= ONLINE.nLists) {
+          PART = j.participant; SUBJ = j.list; TOKEN = j.token; SUBJ_SOURCE = "assign"; return;
+        }
+        SUBJ_SOURCE = "random (assignment error: " + (j.error || r.status) + ")";
+      } catch (e) { SUBJ_SOURCE = "random (assignment unreachable)"; }
+      await new Promise((res) => setTimeout(res, 1500 * attempt));
+    }
+  } else if (UPLOAD) {
     try {
       const r = await fetch("https://pipe.jspsych.org/api/condition/", { method: "POST",
         headers: { "Content-Type": "application/json" }, body: JSON.stringify({ experimentID: ONLINE.datapipeId }) });
@@ -204,9 +222,12 @@ async function uploadToDataPipe(text, name, base64 = false) {
   return { ok: false, error: lastError };
 }
 
+// Part files (a backup at every break) are switched off: only completed sessions are kept, so a
+// dropout leaves no files. Set SAVE_PARTS = true to upload them again.
+const SAVE_PARTS = false;
 let lastSavedIndex = -1, partNo = 0;
 function savePart() {
-  if (!UPLOAD) return;
+  if (!UPLOAD || !SAVE_PARTS) return;
   const part = jsPsych.data.get().filterCustom((t) => t.trial_index > lastSavedIndex);
   if (!part.count()) return;
   lastSavedIndex = part.last(1).values()[0].trial_index;
@@ -232,6 +253,13 @@ class SavePlugin {
     const name = `${fileBase()}_full.json`;
     window.__DATA_JSON = text;                     // for automated tests
     const res = UPLOAD ? await uploadToDataPipe(text, name) : { ok: false, error: AUTO ? "test run, not uploaded" : "no DataPipe id" };
+    if (res.ok && TOKEN) {                         // number counts as used only once the data are saved
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        try { const r = await fetch(`${ONLINE.assignUrl}?action=done&token=${encodeURIComponent(TOKEN)}`); if ((await r.json()).ok) break; }
+        catch (e) { /* retry */ }
+        await new Promise((r2) => setTimeout(r2, 1500 * attempt));
+      }
+    }
     warnOnLeave = false;
     const link = `<a class="jspsych-btn" id="dl" download="${name}" href="${URL.createObjectURL(new Blob([text], { type: "application/json" }))}">${TXT.download}</a>`;
     const credit = FROM_SONA && ONLINE.sonaCompletionUrl ? ONLINE.sonaCompletionUrl + encodeURIComponent(SONA_ID) : null;
