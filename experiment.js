@@ -8,6 +8,8 @@
  *   subj=7        participant number / trial list 1-50 (tests). Without it the number comes from
  *                 DataPipe's condition assignment (condition 0-49 -> 1-50), else at random.
  *   lang=de|en    language; without it the participant chooses on the first page
+ *   demo=1        demo for visitors (homepage "Try the demo"): like quick=1, random trial list,
+ *                 no info form, no DataPipe call, nothing saved or uploaded
  *   quick=1       short test run: blocks 1, 2, 5, 6 with 4 trials each, 4 recognition trials
  *   auto=1        simulated responses (tests only; nothing is uploaded)
  * Flow: language choice -> info form -> fullscreen -> instructions -> 10 practice trials (images
@@ -24,7 +26,8 @@
 
 const P = new URLSearchParams(window.location.search);
 let LANG = ["de", "en"].includes(P.get("lang")) ? P.get("lang") : null;   // null: participant chooses
-const QUICK = P.get("quick") === "1";
+const DEMO = P.get("demo") === "1";      // demo (homepage "Try the demo"): short run, nothing saved or uploaded
+const QUICK = P.get("quick") === "1" || DEMO;
 const AUTO = P.get("auto") === "1";
 
 const ONLINE = {
@@ -36,7 +39,7 @@ const ONLINE = {
 const SONA_ID = (P.get("id") || "").replace(/[^A-Za-z0-9_-]/g, "");
 const FROM_SONA = SONA_ID !== "" && SONA_ID !== "SURVEY_CODE";
 const IS_TEST = P.has("subj") || QUICK || AUTO;
-const UPLOAD = !!ONLINE.datapipeId && !AUTO;   // simulated runs never upload
+const UPLOAD = !!ONLINE.datapipeId && !AUTO && !DEMO;   // simulated runs and the demo never upload
 const MARGIN = 20;                  // px kept free around the layout
 const MIN_SCALE = 0.6;              // shown below 60% of the intended size: note to the participant
 const CARD_PX_PER_CM_OK = [10, 150];   // plausible CSS px per cm; outside -> card result ignored
@@ -75,6 +78,8 @@ const TXTS = {
       "die Folge schon gesehen zu haben, und <b>N</b>, wenn nicht.</p>" +
       "<p>Sie haben dafür beliebig viel Zeit. Wenn Sie unsicher sind, raten Sie bitte.</p>" +
       "<p>Drücken Sie die Leertaste, um weiterzumachen.</p>",
+    demoEnd: "<h2>Ende der Demo</h2><p>Das war eine kurze Demo-Version. Es wurden keine Daten gespeichert oder übertragen.</p>" +
+      "<p>Sie können das Fenster jetzt schließen.</p>",
     saving: "<p>Der Wiedererkennungstest ist beendet. Vielen Dank!</p><p>Die Daten werden gespeichert, bitte warten und das Fenster nicht schließen …</p>",
     savedOk: "<h2>Vielen Dank für Ihre Teilnahme!</h2><p>Ihre Daten wurden erfolgreich übertragen.</p>" +
       "<p>Bitte laden Sie zur Sicherheit noch die Datendatei herunter und bewahren Sie sie auf, bis Ihnen die Teilnahme gutgeschrieben wurde:</p>",
@@ -117,6 +122,8 @@ const TXTS = {
       "and <b>N</b> if you did not.</p>" +
       "<p>This task is time-unlimited, so you can take as long as you need to respond. If you are unsure, please guess.</p>" +
       "<p>Press the SPACE BAR to continue.</p>",
+    demoEnd: "<h2>End of the demo</h2><p>This was a short demo version. No data were saved or sent.</p>" +
+      "<p>You can close the window now.</p>",
     saving: "<p>Recognition test finished. Thank you very much!</p><p>Your data are being saved, please wait and do not close the window …</p>",
     savedOk: "<h2>Thank you for taking part!</h2><p>Your data have been transferred.</p>" +
       "<p>Please also download the data file as a backup and keep it until your participation has been credited:</p>",
@@ -132,6 +139,7 @@ let design = null, IMAGES = {}, SCALE = 1, WANTED = 1, PX_PER_CM = null;
 let SUBJ = null, SUBJ_SOURCE = "";
 
 async function assignSubject() {
+  if (DEMO) { SUBJ = 1 + Math.floor(Math.random() * ONLINE.nLists); SUBJ_SOURCE = "demo"; return; }
   const s = parseInt(P.get("subj") || "", 10);
   if (s > 0) { SUBJ = s; SUBJ_SOURCE = "url"; return; }
   if (UPLOAD) {
@@ -203,6 +211,12 @@ window.addEventListener("beforeunload", (e) => { if (warnOnLeave && !IS_TEST) { 
 class SavePlugin {
   constructor(jsPsych) { this.jsPsych = jsPsych; }
   async trial(el) {
+    if (DEMO) {                                  // nothing is saved in the demo
+      warnOnLeave = false;
+      window.__DONE = true;
+      el.innerHTML = `<div class="msg">${TXT.demoEnd}</div>`;
+      await new Promise(() => {});
+    }
     el.innerHTML = `<div class="msg">${TXT.saving}</div>`;
     const text = this.jsPsych.data.get().json();
     const name = `${fileBase()}_full.json`;
@@ -303,7 +317,7 @@ function buildTimeline() {
   const nB = D.Cfg.nBlocks, bpb = tm.breakEvery;
   const tl = [];
 
-  if (AUTO) jsPsych.data.addProperties({ age: 30, gender: "D", hand: "R" });
+  if (AUTO || DEMO) jsPsych.data.addProperties({ age: 30, gender: "D", hand: "R" });   // demo: no form, nothing is saved
   else tl.push(infoForm());
   if (!AUTO) tl.push(fullscreenTrial(TXT.fullscreen));
   if (!AUTO) {
@@ -360,8 +374,8 @@ function addSessionInfo() {
 // Shift+Esc: save what exists so far (tests)
 document.addEventListener("keydown", (e) => {
   if (e.key === "Escape" && e.shiftKey) {
-    jsPsych.data.get().localSave("json", `${fileBase()}.json`);
-    jsPsych.abortExperiment("Aborted (Shift+Esc), data saved.");
+    if (!DEMO) jsPsych.data.get().localSave("json", `${fileBase()}.json`);
+    jsPsych.abortExperiment(DEMO ? "Demo stopped." : "Aborted (Shift+Esc), data saved.");
   }
 });
 
