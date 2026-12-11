@@ -138,6 +138,7 @@ var jsPsychImgSeq = (function (jspsych) {
       let resp = null;
       let acceptFrom = Infinity;      // responses count from this time on (target / last item onset)
       const onKey = (e) => {
+        if (e.repeat) { e.preventDefault(); return; }   // auto-repeat of a key held down: not a new press
         if (trial.mode === "main" && e.key in mainKeys) {
           e.preventDefault();
           if (!resp && e.timeStamp >= acceptFrom - 1) resp = { val: mainKeys[e.key], t: e.timeStamp };
