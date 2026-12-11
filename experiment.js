@@ -54,6 +54,25 @@ const CARD_PX_PER_CM_OK = [10, 150];   // plausible CSS px per cm; outside -> ca
 
 const TXTS = {
   de: {
+    consent: (mail) => "<div class='left'><h2>Teilnahmeinformation und Einverständnis</h2>" +
+      "<p><b>Worum geht es?</b> In dieser Studie untersuchen wir, wie schnell und genau Menschen auf visuelle Reize reagieren. " +
+      "Sie sehen kurze Bildfolgen und geben per Pfeiltaste an, ob eine Ampel rot oder grün ist. Die genaue Anleitung folgt.</p>" +
+      "<p><b>Dauer:</b> etwa <b>55–60 Minuten</b>, mit kurzen Pausen.</p>" +
+      "<p><b>Genauigkeit:</b> Bitte arbeiten Sie während des gesamten Experiments <b>konzentriert und so genau wie möglich</b>. " +
+      "Ihre Daten sind für uns nur verwertbar, wenn Sie die Aufgabe ernsthaft bearbeiten. " +
+      "<b>Wir prüfen Genauigkeit und Reaktionszeiten jedes Datensatzes.</b></p>" +
+      "<p><b>Versuchspersonenstunden:</b> Die Gutschrift erfolgt <b>nur bei vollständiger Teilnahme</b>, also wenn Sie das Experiment " +
+      "bis zum Ende durchführen und Ihr vollständiger Datensatz gespeichert wurde. Sie erhalten sie am Ende über den Knopf „Weiter zu SONA“.</p>" +
+      "<p><b>Freiwilligkeit:</b> Die Teilnahme ist freiwillig. Sie können jederzeit ohne Angabe von Gründen abbrechen, " +
+      "indem Sie das Browserfenster schließen (dann allerdings ohne Gutschrift).</p>" +
+      "<p><b>Daten:</b> Gespeichert werden Ihre Tastendrücke und Reaktionszeiten, Alter, Geschlecht, Händigkeit sowie technische Angaben " +
+      "zu Browser und Bildschirm, ohne Namen (nur mit Ihrem SONA-Code). Die Daten werden erst <b>am Ende</b> übertragen. " +
+      "<b>Bitte laden Sie am Ende zusätzlich die angebotene Datendatei herunter und bewahren Sie sie auf, bis Ihnen die Teilnahme " +
+      "gutgeschrieben wurde</b>, damit bei einem Übertragungsfehler nichts verloren geht.</p>" +
+      "<p><b>Voraussetzungen:</b> ein Computer oder Laptop mit Tastatur (kein Tablet oder Smartphone), ein ruhiger Raum ohne Unterbrechungen. " +
+      "Bitte schalten Sie Ihr Handy stumm und schließen Sie andere Programme. Bitte nehmen Sie nur einmal teil.</p>" +
+      `<p><b>Kontakt</b> bei Fragen oder Problemen: ${mail}</p></div>`,
+    consentCheck: "Ich habe die Informationen gelesen und bin mit der Teilnahme einverstanden.",
     info: "<p>Bitte machen Sie ein paar Angaben zu Ihrer Person.</p>",
     age: "Alter (Jahre)", gender: "Geschlecht", genderOpts: [["F", "weiblich"], ["M", "männlich"], ["D", "divers"]],
     hand: "Händigkeit", handOpts: [["R", "rechts"], ["L", "links"]], next: "Weiter",
@@ -71,11 +90,18 @@ const TXTS = {
     welcome: (red, green) => "<p>Willkommen!</p><p>Sie sehen gleich Folgen von Bildern.<br>Eines der Bilder ist eine Ampel.</p>" +
       `<p>Bei einer <b>ROTEN</b> Ampel drücken Sie die Pfeiltaste <b>${red}</b>.<br>` +
       `Bei einer <b>GRÜNEN</b> Ampel drücken Sie die Pfeiltaste <b>${green}</b>.</p>` +
-      "<p>Antworten Sie so schnell und genau wie möglich.</p><p>Zuerst folgen einige Übungsdurchgänge.</p>" +
-      "<p>Drücken Sie die Leertaste, um die Übung zu starten.</p>",
-    practiceEnd: "<p>Die Übung ist beendet.</p><p>Jetzt beginnt das eigentliche Experiment.</p><p>Drücken Sie die Leertaste, um zu beginnen.</p>",
-    breakWait: (d, n, s) => `<p>Kurze Pause.</p><p>Sie haben Block ${d} von ${n} geschafft.</p><p>In ${s} Sekunden können Sie weitermachen …</p>`,
-    breakGo: (d, n) => `<p>Kurze Pause.</p><p>Sie haben Block ${d} von ${n} geschafft.</p><p>Drücken Sie die Leertaste, um weiterzumachen.</p>`,
+      "<p>Antworten Sie <b>so schnell und so genau wie möglich</b>.</p>" +
+      "<p>Bitte arbeiten Sie während des gesamten Experiments <b>konzentriert und so genau wie möglich</b>. " +
+      "Ihre Daten sind für uns nur verwertbar, wenn Sie die Aufgabe ernsthaft bearbeiten. Wir prüfen Genauigkeit und Reaktionszeiten jedes Datensatzes.</p>" +
+      "<p>Bitte bleiben Sie im Vollbildmodus und wechseln Sie nicht in andere Fenster. Pausen sind nur in den vorgesehenen Pausen möglich.</p>" +
+      "<p>Zuerst folgen einige Übungsdurchgänge. Drücken Sie die Leertaste, um die Übung zu starten.</p>",
+    practiceEnd: "<p>Die Übung ist beendet.</p><p>Jetzt beginnt das eigentliche Experiment: 100 kurze Blöcke mit regelmäßigen Pausen (insgesamt etwa 50 Minuten).</p>" +
+      "<p>Bitte bleiben Sie bis zum Ende <b>konzentriert</b> und antworten Sie so schnell und so genau wie möglich.</p><p>Drücken Sie die Leertaste, um zu beginnen.</p>",
+    breakHead: (d, n) => `<p>Kurze Pause.</p><p>Sie haben Abschnitt ${d} von ${n} geschafft.</p>`,
+    breakWait: (s) => `<p>In ${s} Sekunden können Sie weitermachen …</p>`,
+    breakGo: "<p>Drücken Sie die Leertaste, um weiterzumachen.</p>",
+    breakStats: (acc, rt) => `<p>Richtig: ${acc} %&nbsp;&nbsp;&nbsp;&nbsp;Mittlere Reaktionszeit: ${rt} ms</p>`,
+    breakWarn: "<p class='warn'>In diesem Abschnitt waren Sie weniger genau. Bitte achten Sie wieder genau auf die Farbe der Ampel.</p>",
     wrong: "Falsch!",
     recog: (n) => "<p>Das Experiment ist fast geschafft.</p>" +
       "<p>Ohne dass Sie es wussten, wurde die Hälfte aller Bildfolgen immer wieder wiederholt: " +
@@ -90,13 +116,32 @@ const TXTS = {
       "<p>Sie können das Fenster jetzt schließen.</p>",
     saving: "<p>Der Wiedererkennungstest ist beendet. Vielen Dank!</p><p>Die Daten werden gespeichert, bitte warten und das Fenster nicht schließen …</p>",
     savedOk: "<h2>Vielen Dank für Ihre Teilnahme!</h2><p>Ihre Daten wurden erfolgreich übertragen.</p>" +
-      "<p>Bitte laden Sie zur Sicherheit noch die Datendatei herunter und bewahren Sie sie auf, bis Ihnen die Teilnahme gutgeschrieben wurde:</p>",
+      "<p><b>Bitte laden Sie zur Sicherheit noch die Datendatei herunter und bewahren Sie sie auf, bis Ihnen die Teilnahme gutgeschrieben wurde:</b></p>",
     savedFail: (err, mail) => `<h2>Vielen Dank für Ihre Teilnahme!</h2><p>Leider konnten die Daten nicht automatisch gespeichert werden (${err}).</p>` +
       `<p>Bitte laden Sie die Datei herunter und schicken Sie sie per E-Mail an: ${mail}</p>`,
     download: "Datei herunterladen", toSona: "Weiter zu SONA (Gutschrift)", closeWindow: "Danach können Sie das Fenster schließen.",
+    then: "Danach (für die Gutschrift bitte unbedingt klicken):",
     experimenter: "die Versuchsleitung",
   },
   en: {
+    consent: (mail) => "<div class='left'><h2>Participant information and consent</h2>" +
+      "<p><b>What is this about?</b> In this study we examine how quickly and accurately people respond to visual stimuli. " +
+      "You will see short sequences of images and indicate with an arrow key whether a traffic light is red or green. Detailed instructions follow.</p>" +
+      "<p><b>Duration:</b> about <b>55–60 minutes</b>, with short breaks.</p>" +
+      "<p><b>Accuracy:</b> Please stay <b>focused and respond as accurately as possible</b> throughout the experiment. " +
+      "Your data are only usable if you take the task seriously. <b>We check the accuracy and response times of every data set.</b></p>" +
+      "<p><b>Credit:</b> Credit is granted <b>only for complete participation</b>, i.e. if you finish the experiment and your complete " +
+      "data set has been saved. You receive it at the end via the button “Continue to SONA”.</p>" +
+      "<p><b>Voluntary participation:</b> Participation is voluntary. You can stop at any time without giving reasons by closing " +
+      "the browser window (but then without credit).</p>" +
+      "<p><b>Data:</b> We store your key presses and response times, age, gender, handedness and technical details of your browser " +
+      "and screen, without your name (only with your SONA code). The data are sent only <b>at the end</b>. " +
+      "<b>Please also download the data file offered at the end and keep it until your participation has been credited</b>, " +
+      "so that nothing is lost if the transfer fails.</p>" +
+      "<p><b>Requirements:</b> a computer or laptop with a keyboard (no tablet or smartphone) and a quiet room without interruptions. " +
+      "Please silence your phone and close other programs. Please take part only once.</p>" +
+      `<p><b>Contact</b> for questions or problems: ${mail}</p></div>`,
+    consentCheck: "I have read the information and agree to take part.",
     info: "<p>Please tell us a few things about yourself.</p>",
     age: "Age (years)", gender: "Gender", genderOpts: [["F", "female"], ["M", "male"], ["D", "diverse"]],
     hand: "Handedness", handOpts: [["R", "right"], ["L", "left"]], next: "Continue",
@@ -114,11 +159,18 @@ const TXTS = {
     welcome: (red, green) => "<p>INSTRUCTIONS:</p><p>You will see sequences of images.<br>One image will be a traffic light.</p>" +
       `<p>When you see a <b>RED</b> traffic light, press the <b>${red}</b> arrow key.<br>` +
       `When you see a <b>GREEN</b> traffic light, press the <b>${green}</b> arrow key.</p>` +
-      "<p>Respond as quickly and accurately as possible.</p><p>First, there are a few practice trials.</p>" +
-      "<p>Press SPACE to start the practice.</p>",
-    practiceEnd: "<p>The practice is over.</p><p>The experiment starts now.</p><p>Press SPACE to begin.</p>",
-    breakWait: (d, n, s) => `<p>Take a short break.</p><p>You have completed block ${d} of ${n}.</p><p>You can continue in ${s} seconds …</p>`,
-    breakGo: (d, n) => `<p>Take a short break.</p><p>You have completed block ${d} of ${n}.</p><p>Press SPACE to continue.</p>`,
+      "<p>Respond <b>as quickly and as accurately as possible</b>.</p>" +
+      "<p>Please stay <b>focused and respond as accurately as possible</b> throughout the experiment. " +
+      "Your data are only usable if you take the task seriously. We check the accuracy and response times of every data set.</p>" +
+      "<p>Please stay in full screen mode and do not switch to other windows. Breaks are only possible during the scheduled breaks.</p>" +
+      "<p>First, there are a few practice trials. Press SPACE to start the practice.</p>",
+    practiceEnd: "<p>The practice is over.</p><p>The experiment starts now: 100 short blocks with regular breaks (about 50 minutes in total).</p>" +
+      "<p>Please stay <b>focused</b> until the end and respond as quickly and as accurately as possible.</p><p>Press SPACE to begin.</p>",
+    breakHead: (d, n) => `<p>Take a short break.</p><p>You have completed part ${d} of ${n}.</p>`,
+    breakWait: (s) => `<p>You can continue in ${s} seconds …</p>`,
+    breakGo: "<p>Press SPACE to continue.</p>",
+    breakStats: (acc, rt) => `<p>Correct: ${acc} %&nbsp;&nbsp;&nbsp;&nbsp;Mean response time: ${rt} ms</p>`,
+    breakWarn: "<p class='warn'>You were less accurate in this part. Please pay close attention to the colour of the traffic light again.</p>",
     wrong: "Wrong!",
     recog: (n) => "<p>We are almost done with this experiment.</p>" +
       "<p>Unknown to you, 50% of all the sequences of images you have encountered were repeated again and again. " +
@@ -134,10 +186,11 @@ const TXTS = {
       "<p>You can close the window now.</p>",
     saving: "<p>Recognition test finished. Thank you very much!</p><p>Your data are being saved, please wait and do not close the window …</p>",
     savedOk: "<h2>Thank you for taking part!</h2><p>Your data have been transferred.</p>" +
-      "<p>Please also download the data file as a backup and keep it until your participation has been credited:</p>",
+      "<p><b>Please also download the data file as a backup and keep it until your participation has been credited:</b></p>",
     savedFail: (err, mail) => `<h2>Thank you for taking part!</h2><p>Unfortunately the data could not be saved automatically (${err}).</p>` +
       `<p>Please download the file and send it by e-mail to: ${mail}</p>`,
     download: "Download file", toSona: "Continue to SONA (credit)", closeWindow: "You can then close the window.",
+    then: "Then (please be sure to click, to receive your credit):",
     experimenter: "the experimenter",
   },
 };
@@ -263,7 +316,7 @@ class SavePlugin {
     warnOnLeave = false;
     const link = `<a class="jspsych-btn" id="dl" download="${name}" href="${URL.createObjectURL(new Blob([text], { type: "application/json" }))}">${TXT.download}</a>`;
     const credit = FROM_SONA && ONLINE.sonaCompletionUrl ? ONLINE.sonaCompletionUrl + encodeURIComponent(SONA_ID) : null;
-    const creditHtml = credit ? `<p><a class="jspsych-btn" href="${credit}">${TXT.toSona}</a></p>` : `<p>${TXT.closeWindow}</p>`;
+    const creditHtml = credit ? `<p>${TXT.then}</p><p><a class="jspsych-btn" href="${credit}">${TXT.toSona}</a></p>` : `<p>${TXT.closeWindow}</p>`;
     el.innerHTML = `<div class="msg">` + (res.ok
       ? `${TXT.savedOk}<p>${link}</p>${creditHtml}`
       : `${TXT.savedFail(res.error, ONLINE.contact || TXT.experimenter)}<p>${link}</p>${creditHtml}`) + `</div>`;
@@ -327,12 +380,34 @@ function seqTrial(T, mode, phase) {
   };
 }
 
+const ACC_WARNING = 85;               // percent correct in the last part; below: the break asks for more care
+function breakStats(done) {          // feedback for the main trials since the previous break
+  const bpb = design.Timing.breakEvery;
+  const L = jsPsych.data.get().filter({ phase: "main" }).values()
+    .filter((t) => t.Block > (done - 1) * bpb && t.Block <= done * bpb);
+  if (!L.length) return "";
+  const ok = L.filter((t) => t.acc === 0);
+  const acc = Math.round(100 * ok.length / L.length);
+  const rt = ok.length ? Math.round(ok.reduce((a, t) => a + t.rt, 0) / ok.length) : 0;
+  return TXT.breakStats(acc, rt) + (acc < ACC_WARNING ? TXT.breakWarn : "");
+}
 function breakTrials(done, total) {
   const s = design.Timing.minBreakS;
   return [
-    message(TXT.breakWait(done, total, s), { choices: "NO_KEYS", trial_duration: AUTO ? 50 : s * 1000, on_start: savePart }),
-    message(TXT.breakGo(done, total)),
+    message("", { stimulus: () => `<div class="msg">${TXT.breakHead(done, total)}${breakStats(done)}${TXT.breakWait(s)}</div>`,
+      choices: "NO_KEYS", trial_duration: AUTO ? 50 : s * 1000, on_start: savePart }),
+    message("", { stimulus: () => `<div class="msg">${TXT.breakHead(done, total)}${breakStats(done)}${TXT.breakGo}</div>` }),
   ];
+}
+
+function consentForm() {
+  return {
+    type: jsPsychSurveyHtmlForm,
+    preamble: `<div class="msg">${TXT.consent(ONLINE.contact || TXT.experimenter)}</div>`,
+    html: `<p><label><input type="checkbox" name="consent" value="1" required> ${TXT.consentCheck}</label></p>`,
+    button_label: TXT.next,
+    data: { consent: 1 },
+  };
 }
 
 function infoForm() {
@@ -356,7 +431,7 @@ function buildTimeline() {
   const tl = [];
 
   if (AUTO || DEMO) jsPsych.data.addProperties({ age: 30, gender: "D", hand: "R" });   // demo: no form, nothing is saved
-  else tl.push(infoForm());
+  else tl.push(consentForm(), infoForm());
   if (!AUTO) tl.push(fullscreenTrial(TXT.fullscreen));
   if (!AUTO) {
     tl.push({
