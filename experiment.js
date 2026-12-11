@@ -382,7 +382,7 @@ function chooseLanguage() {
   return new Promise((resolve) => {
     const el = document.createElement("div");
     el.style.cssText = "position:fixed;inset:0;z-index:1000;display:flex;align-items:center;" +
-      "justify-content:center;text-align:center;background:rgb(0,0,0)";
+      "justify-content:center;text-align:center;background:rgb(128,128,128)";
     el.innerHTML = `<div class="msg"><p>Bitte wählen Sie die Sprache.<br>Please choose your language.</p>` +
       `<p><button class="jspsych-btn" data-l="de">Deutsch</button> &nbsp; ` +
       `<button class="jspsych-btn" data-l="en">English</button></p></div>`;
