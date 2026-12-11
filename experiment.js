@@ -1,0 +1,418 @@
+/* Study 5 (image version of Exp 5), browser version: jsPsych 8, behavioural only.
+ *
+ * Same design as the PsychoPy version: trial lists come from design.py
+ * (python design.py --export-web 1-50 -> trials/S001.json ...). Same sequences per participant number.
+ *
+ * URL parameters (index.html?id=<SONA code>&...):
+ *   id=abc123     SONA survey code (used for the credit link and the file name)
+ *   subj=7        participant number / trial list 1-50 (tests). Without it the number comes from
+ *                 DataPipe's condition assignment (condition 0-49 -> 1-50), else at random.
+ *   lang=de|en    language; without it the participant chooses on the first page
+ *   quick=1       short test run: blocks 1, 2, 5, 6 with 4 trials each, 4 recognition trials
+ *   auto=1        simulated responses (tests only; nothing is uploaded)
+ * Flow: language choice -> info form -> fullscreen -> instructions -> 10 practice trials (images
+ * outside the pool, never shown again) -> 100 blocks -> recognition -> upload.
+ * Layout: the credit-card step (virtual chinrest without the blind-spot test) gives CSS px per cm;
+ * the layout is then shown at the lab's physical size (Geom.refCmPerPx) and shrunk if it does not
+ * fit the window (scale saved with every trial). Participants are asked to sit about 70 cm away
+ * (instruction only, not measured). An implausible card result falls back to MATLAB px (scale 1). Before every trial: back to fullscreen if it was left.
+ * Data: DataPipe (-> OSF / Google Drive) as JSON, a part file at every break and the full file at
+ * the end: Img5_S007_<id>_<date>_full.json. Test runs get the prefix TEST_. Without a DataPipe
+ * id, or if the upload fails, the participant downloads the file (and e-mails it).
+ * web_to_txt.py converts the JSON into the MATLAB-format text files for the R scripts.
+ */
+
+const P = new URLSearchParams(window.location.search);
+let LANG = ["de", "en"].includes(P.get("lang")) ? P.get("lang") : null;   // null: participant chooses
+const QUICK = P.get("quick") === "1";
+const AUTO = P.get("auto") === "1";
+
+const ONLINE = {
+  datapipeId: "mOWOBOuU1R7T",       // DataPipe experiment -> OSF / Google Drive
+  nLists: 50,                       // trial lists trials/S001-S050.json (= DataPipe conditions)
+  sonaCompletionUrl: "",            // SONA "client-side completion URL", ending in survey_code=
+  contact: window.STUDY_CONTACT || "",
+};
+const SONA_ID = (P.get("id") || "").replace(/[^A-Za-z0-9_-]/g, "");
+const FROM_SONA = SONA_ID !== "" && SONA_ID !== "SURVEY_CODE";
+const IS_TEST = P.has("subj") || QUICK || AUTO;
+const UPLOAD = !!ONLINE.datapipeId && !AUTO;   // simulated runs never upload
+const MARGIN = 20;                  // px kept free around the layout
+const MIN_SCALE = 0.6;              // shown below 60% of the intended size: note to the participant
+const CARD_PX_PER_CM_OK = [10, 150];   // plausible CSS px per cm; outside -> card result ignored
+
+const TXTS = {
+  de: {
+    info: "<p>Bitte machen Sie ein paar Angaben zu Ihrer Person.</p>",
+    age: "Alter (Jahre)", gender: "Geschlecht", genderOpts: [["F", "weiblich"], ["M", "männlich"], ["D", "divers"]],
+    hand: "Händigkeit", handOpts: [["R", "rechts"], ["L", "links"]], next: "Weiter",
+    fullscreen: "<p>Das Experiment läuft im Vollbild.</p>",
+    fullscreenLost: "<p>Das Experiment hat den Vollbildmodus verlassen.</p><p>Bitte klicken Sie auf „Weiter“, um zum Vollbild zurückzukehren.</p>",
+    tooSmall: "<p>Ihr Browserfenster ist recht klein; die Bilder werden verkleinert dargestellt.</p>" +
+      "<p>Wenn möglich, nutzen Sie bitte einen größeren Bildschirm.</p><p>Drücken Sie die Leertaste, um fortzufahren.</p>",
+    card: "<p>Bitte halten Sie eine Karte im Scheckkartenformat (z. B. EC-Karte, Personalausweis, Krankenkassenkarte) " +
+      "an den Bildschirm und ziehen Sie die untere rechte Ecke des Rechtecks, bis es genauso groß ist wie die Karte.</p>" +
+      "<p>Ohne Karte: Messen Sie mit einem Lineal, bis das Rechteck 8,56 cm breit ist.</p>",
+    cardButton: "Klicken Sie hier, wenn das Rechteck die richtige Größe hat",
+    distance: "<p>Bitte setzen Sie sich für das ganze Experiment etwa <b>70 cm</b> (etwa eine Armlänge) " +
+      "vom Bildschirm entfernt hin und bleiben Sie möglichst so sitzen.</p><p>Drücken Sie die Leertaste, um fortzufahren.</p>",
+    up: "NACH OBEN", down: "NACH UNTEN",
+    welcome: (red, green) => "<p>Willkommen!</p><p>Sie sehen gleich Folgen von Bildern.<br>Eines der Bilder ist eine Ampel.</p>" +
+      `<p>Bei einer <b>ROTEN</b> Ampel drücken Sie die Pfeiltaste <b>${red}</b>.<br>` +
+      `Bei einer <b>GRÜNEN</b> Ampel drücken Sie die Pfeiltaste <b>${green}</b>.</p>` +
+      "<p>Antworten Sie so schnell und genau wie möglich.</p><p>Zuerst folgen einige Übungsdurchgänge.</p>" +
+      "<p>Drücken Sie die Leertaste, um die Übung zu starten.</p>",
+    practiceEnd: "<p>Die Übung ist beendet.</p><p>Jetzt beginnt das eigentliche Experiment.</p><p>Drücken Sie die Leertaste, um zu beginnen.</p>",
+    breakWait: (d, n, s) => `<p>Kurze Pause.</p><p>Sie haben Block ${d} von ${n} geschafft.</p><p>In ${s} Sekunden können Sie weitermachen …</p>`,
+    breakGo: (d, n) => `<p>Kurze Pause.</p><p>Sie haben Block ${d} von ${n} geschafft.</p><p>Drücken Sie die Leertaste, um weiterzumachen.</p>`,
+    wrong: "Falsch!",
+    recog: (n) => "<p>Das Experiment ist fast geschafft.</p>" +
+      "<p>Ohne dass Sie es wussten, wurde die Hälfte aller Bildfolgen immer wieder wiederholt: " +
+      `Einige Folgen haben Sie jeweils etwa ${n}-mal gesehen.</p>` +
+      "<p>Im nächsten Teil möchten wir herausfinden, ob Sie diese wiederholten Folgen als solche erkennen.</p>" +
+      "<p>Sie sehen jetzt 10 Folgen nacheinander. Die Hälfte davon haben Sie schon oft gesehen, die anderen 5 sind völlig neu.</p>" +
+      "<p>Bitte schauen Sie sich jede Folge vollständig an. Drücken Sie danach <b>J</b>, wenn Sie glauben, " +
+      "die Folge schon gesehen zu haben, und <b>N</b>, wenn nicht.</p>" +
+      "<p>Sie haben dafür beliebig viel Zeit. Wenn Sie unsicher sind, raten Sie bitte.</p>" +
+      "<p>Drücken Sie die Leertaste, um weiterzumachen.</p>",
+    saving: "<p>Der Wiedererkennungstest ist beendet. Vielen Dank!</p><p>Die Daten werden gespeichert, bitte warten und das Fenster nicht schließen …</p>",
+    savedOk: "<h2>Vielen Dank für Ihre Teilnahme!</h2><p>Ihre Daten wurden erfolgreich übertragen.</p>" +
+      "<p>Bitte laden Sie zur Sicherheit noch die Datendatei herunter und bewahren Sie sie auf, bis Ihnen die Teilnahme gutgeschrieben wurde:</p>",
+    savedFail: (err, mail) => `<h2>Vielen Dank für Ihre Teilnahme!</h2><p>Leider konnten die Daten nicht automatisch gespeichert werden (${err}).</p>` +
+      `<p>Bitte laden Sie die Datei herunter und schicken Sie sie per E-Mail an: ${mail}</p>`,
+    download: "Datei herunterladen", toSona: "Weiter zu SONA (Gutschrift)", closeWindow: "Danach können Sie das Fenster schließen.",
+    experimenter: "die Versuchsleitung",
+  },
+  en: {
+    info: "<p>Please tell us a few things about yourself.</p>",
+    age: "Age (years)", gender: "Gender", genderOpts: [["F", "female"], ["M", "male"], ["D", "diverse"]],
+    hand: "Handedness", handOpts: [["R", "right"], ["L", "left"]], next: "Continue",
+    fullscreen: "<p>The experiment runs in full screen.</p>",
+    fullscreenLost: "<p>The experiment has left full screen mode.</p><p>Please click “Continue” to return to full screen.</p>",
+    tooSmall: "<p>Your browser window is rather small; the pictures will be shown smaller.</p>" +
+      "<p>If possible, please use a larger screen.</p><p>Press the space bar to continue.</p>",
+    card: "<p>Please hold a card the size of a credit card (e.g. a bank card or ID card) against the screen " +
+      "and drag the lower right corner of the rectangle until it is exactly as large as the card.</p>" +
+      "<p>No card at hand: use a ruler and make the rectangle 8.56 cm wide.</p>",
+    cardButton: "Click here when the rectangle has the correct size",
+    distance: "<p>Please sit about <b>70 cm</b> (about an arm's length) from the screen for the whole experiment " +
+      "and try to stay in that position.</p><p>Press the space bar to continue.</p>",
+    up: "UP", down: "DOWN",
+    welcome: (red, green) => "<p>INSTRUCTIONS:</p><p>You will see sequences of images.<br>One image will be a traffic light.</p>" +
+      `<p>When you see a <b>RED</b> traffic light, press the <b>${red}</b> arrow key.<br>` +
+      `When you see a <b>GREEN</b> traffic light, press the <b>${green}</b> arrow key.</p>` +
+      "<p>Respond as quickly and accurately as possible.</p><p>First, there are a few practice trials.</p>" +
+      "<p>Press SPACE to start the practice.</p>",
+    practiceEnd: "<p>The practice is over.</p><p>The experiment starts now.</p><p>Press SPACE to begin.</p>",
+    breakWait: (d, n, s) => `<p>Take a short break.</p><p>You have completed block ${d} of ${n}.</p><p>You can continue in ${s} seconds …</p>`,
+    breakGo: (d, n) => `<p>Take a short break.</p><p>You have completed block ${d} of ${n}.</p><p>Press SPACE to continue.</p>`,
+    wrong: "Wrong!",
+    recog: (n) => "<p>We are almost done with this experiment.</p>" +
+      "<p>Unknown to you, 50% of all the sequences of images you have encountered were repeated again and again. " +
+      `Specifically, there were some sequences that you have seen about ${n} times each.</p>` +
+      "<p>In the next part, we would like to see whether you can explicitly identify the repeated sequences as such.</p>" +
+      "<p>You will now see 10 sequences presented one after another. 50% of those you did see many times before; " +
+      "the other 5 are completely new.</p>" +
+      "<p>Please watch each sequence fully. After the sequence, press <b>Y</b> if you think you saw the sequence before " +
+      "and <b>N</b> if you did not.</p>" +
+      "<p>This task is time-unlimited, so you can take as long as you need to respond. If you are unsure, please guess.</p>" +
+      "<p>Press the SPACE BAR to continue.</p>",
+    saving: "<p>Recognition test finished. Thank you very much!</p><p>Your data are being saved, please wait and do not close the window …</p>",
+    savedOk: "<h2>Thank you for taking part!</h2><p>Your data have been transferred.</p>" +
+      "<p>Please also download the data file as a backup and keep it until your participation has been credited:</p>",
+    savedFail: (err, mail) => `<h2>Thank you for taking part!</h2><p>Unfortunately the data could not be saved automatically (${err}).</p>` +
+      `<p>Please download the file and send it by e-mail to: ${mail}</p>`,
+    download: "Download file", toSona: "Continue to SONA (credit)", closeWindow: "You can then close the window.",
+    experimenter: "the experimenter",
+  },
+};
+let TXT = TXTS.de;
+
+let design = null, IMAGES = {}, SCALE = 1, WANTED = 1, PX_PER_CM = null;
+let SUBJ = null, SUBJ_SOURCE = "";
+
+async function assignSubject() {
+  const s = parseInt(P.get("subj") || "", 10);
+  if (s > 0) { SUBJ = s; SUBJ_SOURCE = "url"; return; }
+  if (UPLOAD) {
+    try {
+      const r = await fetch("https://pipe.jspsych.org/api/condition/", { method: "POST",
+        headers: { "Content-Type": "application/json" }, body: JSON.stringify({ experimentID: ONLINE.datapipeId }) });
+      const j = await r.json();
+      if (r.ok && typeof j.condition === "number") {
+        SUBJ = (j.condition % ONLINE.nLists) + 1; SUBJ_SOURCE = "datapipe"; return;
+      }
+      SUBJ_SOURCE = "random (datapipe error: " + (j.error || r.status) + ")";
+    } catch (e) { SUBJ_SOURCE = "random (datapipe unreachable)"; }
+  } else SUBJ_SOURCE = "random (no datapipe id)";
+  SUBJ = 1 + Math.floor(Math.random() * ONLINE.nLists);
+}
+
+const pad = (n) => String(n).padStart(3, "0");
+const stamp = () => {
+  const d = new Date(), z = (n) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
+};
+const START_STAMP = stamp();
+const fileBase = () => `${IS_TEST ? "TEST_" : ""}Img5_S${pad(SUBJ)}${FROM_SONA ? "_" + SONA_ID : ""}_${START_STAMP}`;
+
+// ------------------------------------------------------------------ saving (DataPipe)
+
+function toBase64(text) {
+  const bytes = new TextEncoder().encode(text);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+async function uploadToDataPipe(text, name, base64 = false) {
+  let lastError = "";
+  const url = base64 ? "https://pipe.jspsych.org/api/base64/" : "https://pipe.jspsych.org/api/data/";
+  const payload = base64 ? toBase64(text) : text;
+  for (let attempt = 1; attempt <= 4; attempt++) {
+    try {
+      const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ experimentID: ONLINE.datapipeId, filename: name, data: payload }) });
+      if (r.status === 201 || r.status === 202) return { ok: true };
+      let j = {};
+      try { j = await r.json(); } catch (e) { /* no JSON body */ }
+      if (j.error === "FILE_EXISTS") return { ok: true };
+      lastError = j.error || ("HTTP " + r.status);
+      if (["DATA_COLLECTION_NOT_ACTIVE", "SESSION_LIMIT_REACHED", "INVALID_DATA",
+        "MISSING_PARAMETER", "INVALID_EXPERIMENT_ID"].includes(j.error)) break;
+    } catch (e) { lastError = String(e); }
+    await new Promise((res) => setTimeout(res, 2000 * attempt));
+  }
+  return { ok: false, error: lastError };
+}
+
+let lastSavedIndex = -1, partNo = 0;
+function savePart() {
+  if (!UPLOAD) return;
+  const part = jsPsych.data.get().filterCustom((t) => t.trial_index > lastSavedIndex);
+  if (!part.count()) return;
+  lastSavedIndex = part.last(1).values()[0].trial_index;
+  partNo += 1;
+  const name = `${fileBase()}_part${String(partNo).padStart(2, "0")}.json`;
+  uploadToDataPipe(part.json(), name, true).then((r) => { if (!r.ok) console.warn("part upload failed", name, r.error); });
+}
+
+let warnOnLeave = true;
+window.addEventListener("beforeunload", (e) => { if (warnOnLeave && !IS_TEST) { e.preventDefault(); e.returnValue = ""; } });
+
+class SavePlugin {
+  constructor(jsPsych) { this.jsPsych = jsPsych; }
+  async trial(el) {
+    el.innerHTML = `<div class="msg">${TXT.saving}</div>`;
+    const text = this.jsPsych.data.get().json();
+    const name = `${fileBase()}_full.json`;
+    window.__DATA_JSON = text;                     // for automated tests
+    const res = UPLOAD ? await uploadToDataPipe(text, name) : { ok: false, error: AUTO ? "test run, not uploaded" : "no DataPipe id" };
+    warnOnLeave = false;
+    const link = `<a class="jspsych-btn" id="dl" download="${name}" href="${URL.createObjectURL(new Blob([text], { type: "application/json" }))}">${TXT.download}</a>`;
+    const credit = FROM_SONA && ONLINE.sonaCompletionUrl ? ONLINE.sonaCompletionUrl + encodeURIComponent(SONA_ID) : null;
+    const creditHtml = credit ? `<p><a class="jspsych-btn" href="${credit}">${TXT.toSona}</a></p>` : `<p>${TXT.closeWindow}</p>`;
+    el.innerHTML = `<div class="msg">` + (res.ok
+      ? `${TXT.savedOk}<p>${link}</p>${creditHtml}`
+      : `${TXT.savedFail(res.error, ONLINE.contact || TXT.experimenter)}<p>${link}</p>${creditHtml}`) + `</div>`;
+    window.__DONE = true;
+    await new Promise(() => {});                   // final page stays
+  }
+}
+SavePlugin.info = { name: "img5-save", version: "1.0.0", parameters: {}, data: {} };
+
+const jsPsych = initJsPsych({ on_finish: () => {} });
+
+function message(html, extra = {}) {
+  return Object.assign({ type: jsPsychHtmlKeyboardResponse, stimulus: `<div class="msg">${html}</div>`,
+    choices: [" "], trial_duration: AUTO ? 50 : null }, extra);
+}
+
+// ------------------------------------------------------------------ layout scale and fullscreen
+
+const G = () => design.Geom;
+function fitScale() {           // largest scale that fits the window
+  const g = G();
+  const halfW = g.radius + g.phSize / 2;                          // 450
+  const up = g.radius + g.phSize / 2 - g.offsetDown;              // 350 above the centre
+  const down = g.offsetDown + g.phSize / 2;                       // 200 below the centre
+  const W = window.innerWidth, H = window.innerHeight;
+  return Math.min((W / 2 - MARGIN) / halfW, (H / 2 - MARGIN) / up, (H / 2 - MARGIN) / down);
+}
+
+const isFullscreen = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+let refW = null, refH = null;
+const windowShrunk = () => refH !== null && (window.innerHeight < refH - 2 || window.innerWidth < refW - 2);
+
+function fullscreenTrial(html) {
+  return { type: jsPsychFullscreen, fullscreen_mode: true, message: `<div class="msg">${html}</div>`,
+    button_label: LANG === "de" ? "Weiter" : "Continue" };
+}
+function fullscreenGuard() {
+  return { timeline: [fullscreenTrial(TXT.fullscreenLost)],
+    conditional_function: () => !AUTO && (!isFullscreen() || windowShrunk()) };
+}
+
+// ------------------------------------------------------------------ trials
+
+function seqTrial(T, mode, phase) {
+  return {
+    timeline: [fullscreenGuard(), {
+      type: jsPsychImgSeq,
+      trial_info: T,
+      mode: mode,
+      geom: design.Geom,
+      timing: design.Timing,
+      scale: () => SCALE,
+      images: IMAGES,
+      target_rotation: design.TargetRotation,
+      red_key: design.RedKey === "down" ? "ArrowDown" : "ArrowUp",
+      green_key: design.RedKey === "down" ? "ArrowUp" : "ArrowDown",
+      text_wrong: TXT.wrong,
+      auto: AUTO,
+      data: { phase: phase || mode },
+    }],
+  };
+}
+
+function breakTrials(done, total) {
+  const s = design.Timing.minBreakS;
+  return [
+    message(TXT.breakWait(done, total, s), { choices: "NO_KEYS", trial_duration: AUTO ? 50 : s * 1000, on_start: savePart }),
+    message(TXT.breakGo(done, total)),
+  ];
+}
+
+function infoForm() {
+  const sel = (name, label, opts) => `<p><label>${label}<br><select name="${name}" required>` +
+    `<option value=""></option>` + opts.map(([v, l]) => `<option value="${v}">${l}</option>`).join("") + `</select></label></p>`;
+  return {
+    type: jsPsychSurveyHtmlForm,
+    preamble: `<div class="msg">${TXT.info}</div>`,
+    html: `<p><label>${TXT.age}<br><input name="age" type="number" min="18" max="99" required></label></p>` +
+      sel("gender", TXT.gender, TXT.genderOpts) + sel("hand", TXT.hand, TXT.handOpts),
+    button_label: TXT.next,
+    on_finish: (d) => {
+      jsPsych.data.addProperties({ age: parseInt(d.response.age, 10), gender: d.response.gender, hand: d.response.hand });
+    },
+  };
+}
+
+function buildTimeline() {
+  const D = design, tm = D.Timing;
+  const nB = D.Cfg.nBlocks, bpb = tm.breakEvery;
+  const tl = [];
+
+  if (AUTO) jsPsych.data.addProperties({ age: 30, gender: "D", hand: "R" });
+  else tl.push(infoForm());
+  if (!AUTO) tl.push(fullscreenTrial(TXT.fullscreen));
+  if (!AUTO) {
+    tl.push({
+      type: jsPsychVirtualChinrest, blindspot_reps: 0, resize_units: "none", item_init_size: 250,
+      adjustment_prompt: `<div class="msg">${TXT.card}</div>`, adjustment_button_prompt: TXT.cardButton,
+      on_start: () => document.body.classList.add("light"),
+      on_finish: (d) => {
+        document.body.classList.remove("light");
+        const v = d.px2mm * 10;
+        if (v >= CARD_PX_PER_CM_OK[0] && v <= CARD_PX_PER_CM_OK[1]) PX_PER_CM = v;
+        d.card_ok = PX_PER_CM !== null ? 1 : 0;
+      },
+    });
+    tl.push(message(TXT.distance));
+  }
+  tl.push({ type: jsPsychCallFunction, func: () => {
+    refW = window.innerWidth; refH = window.innerHeight;
+    WANTED = PX_PER_CM ? G().refCmPerPx * PX_PER_CM : 1;
+    SCALE = Math.min(WANTED, fitScale());
+    jsPsych.data.addProperties({ scale: SCALE, scale_wanted: WANTED, px_per_cm: PX_PER_CM,
+      card_ok: PX_PER_CM ? 1 : 0, layout_shrunk: SCALE < WANTED ? 1 : 0, window_w: refW, window_h: refH,
+      placeholder_cm: PX_PER_CM ? Math.round(G().phSize * SCALE / PX_PER_CM * 100) / 100 : null });
+  } });
+  tl.push({ timeline: [message(TXT.tooSmall)], conditional_function: () => SCALE < MIN_SCALE * WANTED });
+
+  const red = D.RedKey === "down" ? TXT.down : TXT.up, green = D.RedKey === "down" ? TXT.up : TXT.down;
+  tl.push(message(TXT.welcome(red, green)));
+  (QUICK ? D.Practice.slice(0, 3) : D.Practice).forEach((T) => tl.push(seqTrial(T, "main", "practice")));
+  tl.push(message(TXT.practiceEnd));
+
+  let blocks = Array.from({ length: nB }, (_, i) => i + 1);
+  if (QUICK) blocks = [1, 2, bpb, bpb + 1];
+  blocks.forEach((b, i) => {
+    let trials = D.Main.filter((T) => T.Block === b);
+    if (QUICK) trials = trials.slice(0, 4);
+    trials.forEach((T) => tl.push(seqTrial(T, "main")));
+    if (i < blocks.length - 1 && b % bpb === 0) tl.push(...breakTrials(b / bpb, nB / bpb));
+  });
+
+  tl.push(message(TXT.recog(nB), { on_start: savePart }));
+  (QUICK ? D.Recog.slice(0, 4) : D.Recog).forEach((T) => tl.push(seqTrial(T, "recog")));
+
+  tl.push({ timeline: [{ type: jsPsychFullscreen, fullscreen_mode: false, delay_after: 0 }],
+    conditional_function: isFullscreen });
+  tl.push({ type: SavePlugin });
+  return tl;
+}
+
+function addSessionInfo() {
+  jsPsych.data.addProperties({ subj: SUBJ, subj_source: SUBJ_SOURCE, sona_id: FROM_SONA ? SONA_ID : "",
+    test_run: IS_TEST ? 1 : 0, lang: LANG, quick: QUICK ? 1 : 0, auto: AUTO ? 1 : 0, start: START_STAMP,
+    user_agent: navigator.userAgent, screen_w: screen.width, screen_h: screen.height, dpr: window.devicePixelRatio });
+}
+
+// Shift+Esc: save what exists so far (tests)
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && e.shiftKey) {
+    jsPsych.data.get().localSave("json", `${fileBase()}.json`);
+    jsPsych.abortExperiment("Aborted (Shift+Esc), data saved.");
+  }
+});
+
+function loadImage(name) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    img.onload = () => (img.decode ? img.decode().catch(() => {}) : Promise.resolve()).then(() => res(img));
+    img.onerror = () => rej(new Error("image " + name));
+    img.src = "images/" + encodeURIComponent(name);
+  });
+}
+
+// First page: language (own layer, before jsPsych starts)
+function chooseLanguage() {
+  if (LANG) return Promise.resolve();
+  return new Promise((resolve) => {
+    const el = document.createElement("div");
+    el.style.cssText = "position:fixed;inset:0;z-index:1000;display:flex;align-items:center;" +
+      "justify-content:center;text-align:center;background:rgb(0,0,0)";
+    el.innerHTML = `<div class="msg"><p>Bitte wählen Sie die Sprache.<br>Please choose your language.</p>` +
+      `<p><button class="jspsych-btn" data-l="de">Deutsch</button> &nbsp; ` +
+      `<button class="jspsych-btn" data-l="en">English</button></p></div>`;
+    document.body.appendChild(el);
+    el.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      LANG = b.dataset.l; el.remove(); resolve();
+    }));
+  });
+}
+
+(async () => {
+  if (AUTO && !LANG) LANG = "de";
+  await chooseLanguage();
+  TXT = TXTS[LANG];
+  await assignSubject();
+  addSessionInfo();
+  const r = await fetch(`trials/S${pad(SUBJ)}.json`);
+  if (!r.ok) {
+    document.body.innerHTML = `<p style="color:#ddd">No trial list for participant ${SUBJ} (trials/S${pad(SUBJ)}.json). ` +
+      `Run: python design.py --export-web ${SUBJ}</p>`;
+    return;
+  }
+  design = await r.json();
+  const names = design.Pool.concat(design.PracticeImages).map((n) => [n, n]).concat([["red", design.TargetRed], ["green", design.TargetGreen]]);
+  try {
+    const imgs = await Promise.all(names.map(([, file]) => loadImage(file)));
+    names.forEach(([key], i) => { IMAGES[key] = imgs[i]; });
+  } catch (e) {
+    document.body.innerHTML = `<p style="color:#ddd">Could not load ${e.message}. Please reload the page.</p>`;
+    return;
+  }
+  jsPsych.run(buildTimeline());
+})();
