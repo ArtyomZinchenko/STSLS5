@@ -12,16 +12,18 @@
   <script src="https://unpkg.com/@jspsych/plugin-virtual-chinrest@3.1.0"></script>
   <link rel="stylesheet" href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css">
   <!-- this study -->
-  <script src="seq-plugin.js"></script>
+  <!-- BUILD: raise after every change, so browsers do not use old cached files -->
+  <script>window.STUDY_BUILD = "4";</script>
+  <script src="seq-plugin.js?v=4"></script>
   <style>
-    html, body { background: rgb(128, 128, 128); color: rgb(255, 255, 255); }
-    body.light { background: #fff; color: #222; }
+    /* background = design.GEOM bgColour (experiment.js also sets it from the trial list) */
+    html, body { background: rgb(100, 100, 100); color: rgb(255, 255, 255); }
     .msg { max-width: 900px; font-size: 20px; line-height: 1.5; }
     input, select { font-size: 18px; margin-top: 4px; }
   </style>
 </head>
 <body>
-  <script src="contact.js"></script>
-  <script src="experiment.js"></script>
+  <script src="contact.js?v=4"></script>
+  <script src="experiment.js?v=4"></script>
 </body>
 </html>

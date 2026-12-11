@@ -310,9 +310,7 @@ function buildTimeline() {
     tl.push({
       type: jsPsychVirtualChinrest, blindspot_reps: 0, resize_units: "none", item_init_size: 250,
       adjustment_prompt: `<div class="msg">${TXT.card}</div>`, adjustment_button_prompt: TXT.cardButton,
-      on_start: () => document.body.classList.add("light"),
       on_finish: (d) => {
-        document.body.classList.remove("light");
         const v = d.px2mm * 10;
         if (v >= CARD_PX_PER_CM_OK[0] && v <= CARD_PX_PER_CM_OK[1]) PX_PER_CM = v;
         d.card_ok = PX_PER_CM !== null ? 1 : 0;
@@ -382,7 +380,7 @@ function chooseLanguage() {
   return new Promise((resolve) => {
     const el = document.createElement("div");
     el.style.cssText = "position:fixed;inset:0;z-index:1000;display:flex;align-items:center;" +
-      "justify-content:center;text-align:center;background:rgb(128,128,128)";
+      "justify-content:center;text-align:center;background:rgb(100,100,100)";
     el.innerHTML = `<div class="msg"><p>Bitte wählen Sie die Sprache.<br>Please choose your language.</p>` +
       `<p><button class="jspsych-btn" data-l="de">Deutsch</button> &nbsp; ` +
       `<button class="jspsych-btn" data-l="en">English</button></p></div>`;
@@ -399,13 +397,15 @@ function chooseLanguage() {
   TXT = TXTS[LANG];
   await assignSubject();
   addSessionInfo();
-  const r = await fetch(`trials/S${pad(SUBJ)}.json`);
+  const r = await fetch(`trials/S${pad(SUBJ)}.json?v=${window.STUDY_BUILD || ""}`);
   if (!r.ok) {
     document.body.innerHTML = `<p style="color:#ddd">No trial list for participant ${SUBJ} (trials/S${pad(SUBJ)}.json). ` +
       `Run: python design.py --export-web ${SUBJ}</p>`;
     return;
   }
   design = await r.json();
+  const bg = design.Geom.bgColour;                 // the same grey on every page
+  document.documentElement.style.background = document.body.style.background = `rgb(${bg},${bg},${bg})`;
   const names = design.Pool.concat(design.PracticeImages).map((n) => [n, n]).concat([["red", design.TargetRed], ["green", design.TargetGreen]]);
   try {
     const imgs = await Promise.all(names.map(([, file]) => loadImage(file)));
