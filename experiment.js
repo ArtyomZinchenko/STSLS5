@@ -9,6 +9,8 @@
  *                 condition assignment, participant = condition + 1 (unique; set 100 conditions in
  *                 DataPipe), trial list = condition mod 52 + 1 (lists repeat after 52; complete groups
  *                 of four whenever N is a multiple of 4). If DataPipe fails: random list, no participant number.
+ *   list=17&p=101 refill: trial list 17, participant number 101, a real run (uploads, not a test),
+ *                 no DataPipe condition request. check_lists.py prints these links.
  *   lang=de|en    language; without it the participant chooses on the first page
  *   demo=1        demo for visitors (homepage "Try the demo"): like quick=1, random trial list,
  *                 no info form, no DataPipe call, nothing saved or uploaded
@@ -146,6 +148,10 @@ async function assignSubject() {
   if (DEMO) { SUBJ = 1 + Math.floor(Math.random() * ONLINE.nLists); SUBJ_SOURCE = "demo"; return; }
   const s = parseInt(P.get("subj") || "", 10);
   if (s > 0) { SUBJ = s; PART = s; SUBJ_SOURCE = "url"; return; }
+  // Refill of a list left incomplete by a dropout: list= and p= from the link (check_lists.py
+  // prints these links). No DataPipe condition request, so the counter and its order stay intact.
+  const L = parseInt(P.get("list") || "", 10), p = parseInt(P.get("p") || "", 10);
+  if (L >= 1 && L <= ONLINE.nLists) { SUBJ = L; PART = p > 0 ? p : 1000 + L; SUBJ_SOURCE = "refill"; return; }
   if (UPLOAD) {
     try {
       const r = await fetch("https://pipe.jspsych.org/api/condition/", { method: "POST",
