@@ -5,8 +5,10 @@
  *
  * URL parameters (index.html?id=<SONA code>&...):
  *   id=abc123     SONA survey code (used for the credit link and the file name)
- *   subj=7        participant number / trial list 1-52 (tests). Without it the number comes from
- *                 DataPipe's condition assignment (condition 0-51 -> 1-52), else at random.
+ *   subj=7        trial list 1-52 (tests; also used as participant number). Without it: DataPipe's
+ *                 condition assignment, participant = condition + 1 (unique; set 100 conditions in
+ *                 DataPipe), trial list = condition mod 52 + 1 (lists repeat after 52; complete groups
+ *                 of four whenever N is a multiple of 4). If DataPipe fails: random list, no participant number.
  *   lang=de|en    language; without it the participant chooses on the first page
  *   demo=1        demo for visitors (homepage "Try the demo"): like quick=1, random trial list,
  *                 no info form, no DataPipe call, nothing saved or uploaded
@@ -136,19 +138,21 @@ const TXTS = {
 let TXT = TXTS.de;
 
 let design = null, IMAGES = {}, SCALE = 1, WANTED = 1, PX_PER_CM = null;
-let SUBJ = null, SUBJ_SOURCE = "";
+let SUBJ = null, SUBJ_SOURCE = "";   // SUBJ = trial list 1-52 (design.py subject number)
+let PART = null;                     // participant number: DataPipe condition + 1 (unique up to the number
+                                     // of DataPipe conditions); lists repeat after 52, participants do not
 
 async function assignSubject() {
   if (DEMO) { SUBJ = 1 + Math.floor(Math.random() * ONLINE.nLists); SUBJ_SOURCE = "demo"; return; }
   const s = parseInt(P.get("subj") || "", 10);
-  if (s > 0) { SUBJ = s; SUBJ_SOURCE = "url"; return; }
+  if (s > 0) { SUBJ = s; PART = s; SUBJ_SOURCE = "url"; return; }
   if (UPLOAD) {
     try {
       const r = await fetch("https://pipe.jspsych.org/api/condition/", { method: "POST",
         headers: { "Content-Type": "application/json" }, body: JSON.stringify({ experimentID: ONLINE.datapipeId }) });
       const j = await r.json();
       if (r.ok && typeof j.condition === "number") {
-        SUBJ = (j.condition % ONLINE.nLists) + 1; SUBJ_SOURCE = "datapipe"; return;
+        PART = j.condition + 1; SUBJ = (j.condition % ONLINE.nLists) + 1; SUBJ_SOURCE = "datapipe"; return;
       }
       SUBJ_SOURCE = "random (datapipe error: " + (j.error || r.status) + ")";
     } catch (e) { SUBJ_SOURCE = "random (datapipe unreachable)"; }
@@ -162,7 +166,7 @@ const stamp = () => {
   return `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`;
 };
 const START_STAMP = stamp();
-const fileBase = () => `${IS_TEST ? "TEST_" : ""}Img5_S${pad(SUBJ)}${FROM_SONA ? "_" + SONA_ID : ""}_${START_STAMP}`;
+const fileBase = () => `${IS_TEST ? "TEST_" : ""}Img5_P${PART ? pad(PART) : "xxx"}_L${pad(SUBJ)}${FROM_SONA ? "_" + SONA_ID : ""}_${START_STAMP}`;
 
 // ------------------------------------------------------------------ saving (DataPipe)
 
@@ -366,7 +370,7 @@ function buildTimeline() {
 }
 
 function addSessionInfo() {
-  jsPsych.data.addProperties({ subj: SUBJ, subj_source: SUBJ_SOURCE, sona_id: FROM_SONA ? SONA_ID : "",
+  jsPsych.data.addProperties({ subj: SUBJ, participant: PART, subj_source: SUBJ_SOURCE, sona_id: FROM_SONA ? SONA_ID : "",
     test_run: IS_TEST ? 1 : 0, lang: LANG, quick: QUICK ? 1 : 0, auto: AUTO ? 1 : 0, start: START_STAMP,
     user_agent: navigator.userAgent, screen_w: screen.width, screen_h: screen.height, dpr: window.devicePixelRatio });
 }
