@@ -1,12 +1,12 @@
 /* Study 5 (image version of Exp 5), browser version: jsPsych 8, behavioural only.
  *
  * Same design as the PsychoPy version: trial lists come from design.py
- * (python design.py --export-web 1-50 -> trials/S001.json ...). Same sequences per participant number.
+ * (python design.py --export-web 1-52 -> trials/S001.json ...). Same sequences per participant number.
  *
  * URL parameters (index.html?id=<SONA code>&...):
  *   id=abc123     SONA survey code (used for the credit link and the file name)
- *   subj=7        participant number / trial list 1-50 (tests). Without it the number comes from
- *                 DataPipe's condition assignment (condition 0-49 -> 1-50), else at random.
+ *   subj=7        participant number / trial list 1-52 (tests). Without it the number comes from
+ *                 DataPipe's condition assignment (condition 0-51 -> 1-52), else at random.
  *   lang=de|en    language; without it the participant chooses on the first page
  *   demo=1        demo for visitors (homepage "Try the demo"): like quick=1, random trial list,
  *                 no info form, no DataPipe call, nothing saved or uploaded
@@ -32,7 +32,7 @@ const AUTO = P.get("auto") === "1";
 
 const ONLINE = {
   datapipeId: "mOWOBOuU1R7T",       // DataPipe experiment -> OSF / Google Drive
-  nLists: 50,                       // trial lists trials/S001-S050.json (= DataPipe conditions)
+  nLists: 52,                       // trial lists trials/S001-S052.json (= DataPipe conditions; groups of 4)
   sonaCompletionUrl: "",            // SONA "client-side completion URL", ending in survey_code=
   contact: window.STUDY_CONTACT || "",
 };
