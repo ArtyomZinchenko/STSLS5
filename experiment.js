@@ -37,7 +37,7 @@ const AUTO = P.get("auto") === "1";
 const ONLINE = {
   datapipeId: "mOWOBOuU1R7T",       // DataPipe experiment -> OSF / Google Drive
   nLists: 52,                       // trial lists trials/S001-S052.json (= DataPipe conditions; groups of 4)
-  sonaCompletionUrl: "",            // SONA "client-side completion URL", ending in survey_code=
+  sonaCompletionUrl: "https://lmu-psy.sona-systems.com/webstudy_credit.aspx?experiment_id=838&credit_token=02f2be07a8234b70b3ffd07175f72a6d&survey_code=",            // SONA "client-side completion URL", ending in survey_code=
   contact: window.STUDY_CONTACT || "",
 };
 const SONA_ID = (P.get("id") || "").replace(/[^A-Za-z0-9_-]/g, "");
