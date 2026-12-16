@@ -54,6 +54,8 @@ const CARD_PX_PER_CM_OK = [10, 150];   // plausible CSS px per cm; outside -> ca
 
 const TXTS = {
   de: {
+    mobile: "<p>Vielen Dank für Ihr Interesse an unserer Studie!</p><p>Eine Teilnahme ist leider nur an einem <b>Computer oder Laptop mit Maus (bzw. Touchpad) und Tastatur</b> möglich, " +
+      "nicht mit einem Smartphone oder Tablet. Bitte öffnen Sie den Link noch einmal an einem Computer.</p><p>Es wurden keine Daten gespeichert.</p>",
     consent: (mail) => "<div class='left'><h2>Teilnahmeinformation und Einverständnis</h2>" +
       "<p><b>Worum geht es?</b> In dieser Studie untersuchen wir, wie schnell und genau Menschen auf visuelle Reize reagieren. " +
       "Sie sehen kurze Bildfolgen und geben per Pfeiltaste an, ob eine Ampel rot oder grün ist. Die genaue Anleitung folgt.</p>" +
@@ -124,6 +126,8 @@ const TXTS = {
     experimenter: "die Versuchsleitung",
   },
   en: {
+    mobile: "<p>Thank you for your interest in our study!</p><p>Unfortunately, you can only take part on a <b>computer or laptop with a mouse (or touchpad) and keyboard</b>, " +
+      "not on a smartphone or tablet. Please open the link again on a computer.</p><p>No data have been saved.</p>",
     consent: (mail) => "<div class='left'><h2>Participant information and consent</h2>" +
       "<p><b>What is this about?</b> In this study we examine how quickly and accurately people respond to visual stimuli. " +
       "You will see short sequences of images and indicate with an arrow key whether a traffic light is red or green. Detailed instructions follow.</p>" +
@@ -519,6 +523,10 @@ function chooseLanguage() {
 }
 
 (async () => {
+  if (isPhoneOrTablet()) {        // device-check.js: phones and tablets stop here; nothing assigned or saved
+    document.body.innerHTML = `<div class="msg" style="margin:40px auto">${TXTS.de.mobile}<hr>${TXTS.en.mobile}</div>`;
+    return;
+  }
   if (AUTO && !LANG) LANG = "de";
   await chooseLanguage();
   TXT = TXTS[LANG];

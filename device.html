@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Device check</title>
+<script>window.STUDY_BUILD = "16";</script><script src="device-check.js?v=16"></script>
+<style>body{background:rgb(100,100,100);color:#fff;font:17px/1.5 sans-serif;margin:20px}td{padding:2px 10px;vertical-align:top;word-break:break-all}</style></head>
+<body><h2 id="v"></h2><table id="t"></table>
+<script>
+const r = phoneOrTabletReason(), d = deviceInfo();
+document.getElementById("v").textContent = (r ? "BLOCKED (" + r + ")" : "ALLOWED") + " \u2014 build " + window.STUDY_BUILD;
+document.getElementById("t").innerHTML = Object.entries(d).map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join("");
+</script></body></html>
