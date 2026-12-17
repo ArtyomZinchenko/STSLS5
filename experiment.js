@@ -62,7 +62,7 @@ const TXTS = {
       "<p><b>Dauer:</b> etwa <b>55–60 Minuten</b>, mit kurzen Pausen.</p>" +
       "<p class='notice'>Die Pausen sind zeitlich begrenzt: nach je 5 Blöcken höchstens 1 Minute, nach je 20 Blöcken eine längere Pause von höchstens 3 Minuten. " +
       "Danach geht das Experiment automatisch weiter. Sie können jede Pause auch früher beenden, indem Sie einfach die Leertaste drücken. Bitte planen Sie die Zeit ohne Unterbrechungen ein.</p>" +
-      "<p><b>Genauigkeit:</b> Bitte arbeiten Sie während des gesamten Experiments <b>konzentriert und so genau wie möglich</b>. " +
+      "<p class='box-green'><b>Genauigkeit:</b> Bitte arbeiten Sie während des gesamten Experiments <b>konzentriert und so genau wie möglich</b>. " +
       "Ihre Daten sind für uns nur verwertbar, wenn Sie die Aufgabe ernsthaft bearbeiten. " +
       "<b>Wir prüfen Genauigkeit und Reaktionszeiten jedes Datensatzes.</b></p>" +
       "<p><b>Versuchspersonenstunden:</b> Die Gutschrift erfolgt <b>nur bei vollständiger Teilnahme</b>, also wenn Sie das Experiment " +
@@ -73,7 +73,7 @@ const TXTS = {
       "zu Browser und Bildschirm, ohne Namen (nur mit Ihrem SONA-Code). Die Daten werden erst <b>am Ende</b> übertragen. " +
       "<b>Bitte laden Sie am Ende zusätzlich die angebotene Datendatei herunter und bewahren Sie sie auf, bis Ihnen die Teilnahme " +
       "gutgeschrieben wurde</b>, damit bei einem Übertragungsfehler nichts verloren geht.</p>" +
-      "<p><b>Voraussetzungen:</b> ein Computer oder Laptop mit Tastatur (kein Tablet oder Smartphone), ein ruhiger Raum ohne Unterbrechungen. " +
+      "<p class='box-yellow'><b>Voraussetzungen:</b> ein Computer oder Laptop mit Tastatur (kein Tablet oder Smartphone), ein ruhiger Raum ohne Unterbrechungen. " +
       "Bitte schalten Sie Ihr Handy stumm und schließen Sie andere Programme. Bitte nehmen Sie nur einmal teil.</p>" +
       `<p><b>Kontakt</b> bei Fragen oder Problemen: ${mail}</p></div>`,
     consentCheck: "Ich habe die Informationen gelesen und bin mit der Teilnahme einverstanden.",
@@ -142,7 +142,7 @@ const TXTS = {
       "<p><b>Duration:</b> about <b>55–60 minutes</b>, with short breaks.</p>" +
       "<p class='notice'>The breaks are time-limited: at most 1 minute after every 5 blocks, and a longer break of at most 3 minutes after every 20 blocks. " +
       "After that the experiment continues automatically. You can also end any break earlier by simply pressing the space bar. Please plan this time without interruptions.</p>" +
-      "<p><b>Accuracy:</b> Please stay <b>focused and respond as accurately as possible</b> throughout the experiment. " +
+      "<p class='box-green'><b>Accuracy:</b> Please stay <b>focused and respond as accurately as possible</b> throughout the experiment. " +
       "Your data are only usable if you take the task seriously. <b>We check the accuracy and response times of every data set.</b></p>" +
       "<p><b>Credit:</b> Credit is granted <b>only for complete participation</b>, i.e. if you finish the experiment and your complete " +
       "data set has been saved. You receive it at the end via the button “Continue to SONA”.</p>" +
@@ -152,7 +152,7 @@ const TXTS = {
       "and screen, without your name (only with your SONA code). The data are sent only <b>at the end</b>. " +
       "<b>Please also download the data file offered at the end and keep it until your participation has been credited</b>, " +
       "so that nothing is lost if the transfer fails.</p>" +
-      "<p><b>Requirements:</b> a computer or laptop with a keyboard (no tablet or smartphone) and a quiet room without interruptions. " +
+      "<p class='box-yellow'><b>Requirements:</b> a computer or laptop with a keyboard (no tablet or smartphone) and a quiet room without interruptions. " +
       "Please silence your phone and close other programs. Please take part only once.</p>" +
       `<p><b>Contact</b> for questions or problems: ${mail}</p></div>`,
     consentCheck: "I have read the information and agree to take part.",

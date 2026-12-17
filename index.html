@@ -15,9 +15,9 @@
   <link rel="stylesheet" href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css">
   <!-- this study -->
   <!-- BUILD: raise after every change, so browsers do not use old cached files -->
-  <script>window.STUDY_BUILD = "17";
+  <script>window.STUDY_BUILD = "18";
     window.STUDY_ASSIGN_URL = "https://script.google.com/macros/s/AKfycbygFeDuIBHxLPbUDmu_ZCvhUGRNWKvmHWhm6Yj4MYYOfLBHBuEbL85V70veEgtZ-Uzx/exec";   // Apps Script /exec URL (assign_apps_script.gs); empty: DataPipe counter</script>
-  <script src="seq-plugin.js?v=17"></script>
+  <script src="seq-plugin.js?v=18"></script>
   <style>
     /* background = design.GEOM bgColour (experiment.js also sets it from the trial list) */
     html, body { background: rgb(100, 100, 100); color: rgb(255, 255, 255); }
@@ -25,16 +25,21 @@
     .msg .left { text-align: left; font-size: 17px; }
     .msg .warn { color: #ffb0b0; font-weight: bold; }
     /* break limits (build 17): white on dark red, clearly visible on the grey background */
-    .msg .notice { background: #9b0000; color: #fff; border: 3px solid #ff6a6a; border-radius: 8px; padding: 8px 16px; font-weight: bold; }
+    /* highlighted boxes (build 18): muted tints with a clear frame, white text; red = break limits,
+       green = accuracy, yellow = requirements. Kept pale so they do not compete with the red/green target. */
+    .msg .notice, .msg .box-green, .msg .box-yellow { color: #fff; border: 2px solid; border-radius: 8px; padding: 8px 16px; }
+    .msg .notice { background: rgba(140, 35, 35, 0.5); border-color: #e39090; font-weight: bold; }
+    .msg .box-green { background: rgba(35, 115, 55, 0.5); border-color: #94d3a2; }
+    .msg .box-yellow { background: rgba(125, 100, 10, 0.5); border-color: #e3cf7f; }
     .msg .left .notice { font-size: 17px; }
     .msg .countdown { display: inline-block; font-size: 46px; font-weight: bold; padding: 4px 22px; border-radius: 8px; border: 3px solid #fff; margin: 6px 0; font-variant-numeric: tabular-nums; }
-    .msg .countdown.soon { background: #9b0000; border-color: #ff6a6a; }
+    .msg .countdown.soon { background: rgba(140, 35, 35, 0.6); border-color: #e39090; }
     input, select { font-size: 18px; margin-top: 4px; }
   </style>
 </head>
 <body>
-  <script src="contact.js?v=17"></script>
-  <script src="device-check.js?v=17"></script>
-  <script src="experiment.js?v=17"></script>
+  <script src="contact.js?v=18"></script>
+  <script src="device-check.js?v=18"></script>
+  <script src="experiment.js?v=18"></script>
 </body>
 </html>
