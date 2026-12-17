@@ -15,21 +15,26 @@
   <link rel="stylesheet" href="https://unpkg.com/jspsych@8.4.0/css/jspsych.css">
   <!-- this study -->
   <!-- BUILD: raise after every change, so browsers do not use old cached files -->
-  <script>window.STUDY_BUILD = "16";
+  <script>window.STUDY_BUILD = "17";
     window.STUDY_ASSIGN_URL = "https://script.google.com/macros/s/AKfycbygFeDuIBHxLPbUDmu_ZCvhUGRNWKvmHWhm6Yj4MYYOfLBHBuEbL85V70veEgtZ-Uzx/exec";   // Apps Script /exec URL (assign_apps_script.gs); empty: DataPipe counter</script>
-  <script src="seq-plugin.js?v=16"></script>
+  <script src="seq-plugin.js?v=17"></script>
   <style>
     /* background = design.GEOM bgColour (experiment.js also sets it from the trial list) */
     html, body { background: rgb(100, 100, 100); color: rgb(255, 255, 255); }
     .msg { max-width: 900px; font-size: 20px; line-height: 1.5; }
     .msg .left { text-align: left; font-size: 17px; }
     .msg .warn { color: #ffb0b0; font-weight: bold; }
+    /* break limits (build 17): white on dark red, clearly visible on the grey background */
+    .msg .notice { background: #9b0000; color: #fff; border: 3px solid #ff6a6a; border-radius: 8px; padding: 8px 16px; font-weight: bold; }
+    .msg .left .notice { font-size: 17px; }
+    .msg .countdown { display: inline-block; font-size: 46px; font-weight: bold; padding: 4px 22px; border-radius: 8px; border: 3px solid #fff; margin: 6px 0; font-variant-numeric: tabular-nums; }
+    .msg .countdown.soon { background: #9b0000; border-color: #ff6a6a; }
     input, select { font-size: 18px; margin-top: 4px; }
   </style>
 </head>
 <body>
-  <script src="contact.js?v=16"></script>
-  <script src="device-check.js?v=16"></script>
-  <script src="experiment.js?v=16"></script>
+  <script src="contact.js?v=17"></script>
+  <script src="device-check.js?v=17"></script>
+  <script src="experiment.js?v=17"></script>
 </body>
 </html>
