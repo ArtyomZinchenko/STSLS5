@@ -103,6 +103,11 @@ var jsPsychImgSeq = (function (jspsych) {
         ctx.fillText(trial.text_wrong, cx, cy);
       };
 
+      // Draw the empty screen (background + placeholders) now, before the first animation frame:
+      // otherwise the new canvas is shown blank for one frame at every trial start (a visible
+      // flicker of the placeholders every few seconds; fixed in build 19). Timing is unchanged.
+      drawFrame(false);
+
       const data = Object.assign({}, T);
       data.mode = trial.mode;
       data.scale = s;
